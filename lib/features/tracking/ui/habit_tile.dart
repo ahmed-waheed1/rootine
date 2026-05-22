@@ -55,12 +55,7 @@ class HabitTile extends ConsumerWidget {
     }
   }
 
-  void _invalidate(WidgetRef ref) {
-    ref.invalidate(todayCompletedIdsProvider);
-    ref.invalidate(completionsForHabitProvider(habit.id));
-    ref.invalidate(currentStreakProvider(habit.id));
-    ref.invalidate(isCompletedTodayProvider(habit.id));
-  }
+  void _invalidate(WidgetRef ref) => invalidateAllAnalytics(ref, habit.id);
 
   // ── Build ─────────────────────────────────────────────────────────────────
 

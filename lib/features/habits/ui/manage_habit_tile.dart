@@ -43,6 +43,7 @@ class ManageHabitTile extends ConsumerWidget {
     habit.isArchived = true;
     await HabitRepositoryImpl().save(habit);
     ref.invalidate(habitsProvider);
+    invalidateAllAnalytics(ref, habit.id);
     if (!context.mounted) return;
     AppSnackBar.show(
       context,
@@ -89,7 +90,7 @@ class ManageHabitTile extends ConsumerWidget {
     final svc = ref.read(notificationServiceProvider);
     await svc.cancelReminder(habit.notificationId);
     ref.invalidate(habitsProvider);
-    ref.invalidate(todayCompletedIdsProvider);
+    invalidateAllAnalytics(ref, habit.id);
   }
 
   // ── Build ─────────────────────────────────────────────────────────────────

@@ -557,43 +557,9 @@ final todayCompletedIdsProvider = AutoDisposeProvider<Set<String>>.internal(
 );
 
 typedef TodayCompletedIdsRef = AutoDisposeProviderRef<Set<String>>;
-String _$weeklyStatsHash() => r'93855ad6d192145a5441fa32e06893fca4d10219';
-
-/// Stats for each day of the current Mon–Sun week.
-///
-/// Copied from [weeklyStats].
-@ProviderFor(weeklyStats)
-final weeklyStatsProvider = AutoDisposeProvider<List<DayStat>>.internal(
-  weeklyStats,
-  name: r'weeklyStatsProvider',
-  debugGetCreateSourceHash:
-      const bool.fromEnvironment('dart.vm.product') ? null : _$weeklyStatsHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
-
-typedef WeeklyStatsRef = AutoDisposeProviderRef<List<DayStat>>;
-String _$last30DaysHash() => r'a07b1146b38315125374ee005a2cf759494262d5';
-
-/// Stats for each of the last 30 days (oldest key first).
-///
-/// Copied from [last30Days].
-@ProviderFor(last30Days)
-final last30DaysProvider = AutoDisposeProvider<Map<DateTime, DayStat>>.internal(
-  last30Days,
-  name: r'last30DaysProvider',
-  debugGetCreateSourceHash:
-      const bool.fromEnvironment('dart.vm.product') ? null : _$last30DaysHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
-
-typedef Last30DaysRef = AutoDisposeProviderRef<Map<DateTime, DayStat>>;
 String _$bestCurrentStreakHash() => r'89379d3641e6f1adc0ad6057be693b615f5ce255';
 
-/// Highest current streak across all active habits.
-///
-/// Copied from [bestCurrentStreak].
+/// See also [bestCurrentStreak].
 @ProviderFor(bestCurrentStreak)
 final bestCurrentStreakProvider = AutoDisposeProvider<int>.internal(
   bestCurrentStreak,
@@ -608,9 +574,7 @@ final bestCurrentStreakProvider = AutoDisposeProvider<int>.internal(
 typedef BestCurrentStreakRef = AutoDisposeProviderRef<int>;
 String _$bestEverStreakHash() => r'719b5c7f08d61c922e1c4b4ebb4088a4c576884f';
 
-/// Highest all-time longest streak across all active habits.
-///
-/// Copied from [bestEverStreak].
+/// See also [bestEverStreak].
 @ProviderFor(bestEverStreak)
 final bestEverStreakProvider = AutoDisposeProvider<int>.internal(
   bestEverStreak,
@@ -624,9 +588,9 @@ final bestEverStreakProvider = AutoDisposeProvider<int>.internal(
 
 typedef BestEverStreakRef = AutoDisposeProviderRef<int>;
 String _$last30DaysCompletionRateHash() =>
-    r'02442001667791dec4bdccaba1171291cc5a1aa3';
+    r'38e354ae1ed06e46a206b4efbecd549ff4697ab7';
 
-/// Overall completion rate across all habits for the last 30 days (0.0–1.0).
+/// Overall completion rate for the currently-selected analytics date range.
 ///
 /// Copied from [last30DaysCompletionRate].
 @ProviderFor(last30DaysCompletionRate)
@@ -644,24 +608,16 @@ typedef Last30DaysCompletionRateRef = AutoDisposeProviderRef<double>;
 String _$habitLast30DaysRateHash() =>
     r'c0fd3b6e4789d979ce8a95c3768092fe51c64a67';
 
-/// Completion rate for a single habit over the last 30 days (0.0–1.0).
-///
-/// Copied from [habitLast30DaysRate].
+/// See also [habitLast30DaysRate].
 @ProviderFor(habitLast30DaysRate)
 const habitLast30DaysRateProvider = HabitLast30DaysRateFamily();
 
-/// Completion rate for a single habit over the last 30 days (0.0–1.0).
-///
-/// Copied from [habitLast30DaysRate].
+/// See also [habitLast30DaysRate].
 class HabitLast30DaysRateFamily extends Family<double> {
-  /// Completion rate for a single habit over the last 30 days (0.0–1.0).
-  ///
-  /// Copied from [habitLast30DaysRate].
+  /// See also [habitLast30DaysRate].
   const HabitLast30DaysRateFamily();
 
-  /// Completion rate for a single habit over the last 30 days (0.0–1.0).
-  ///
-  /// Copied from [habitLast30DaysRate].
+  /// See also [habitLast30DaysRate].
   HabitLast30DaysRateProvider call(
     String habitId,
   ) {
@@ -694,13 +650,9 @@ class HabitLast30DaysRateFamily extends Family<double> {
   String? get name => r'habitLast30DaysRateProvider';
 }
 
-/// Completion rate for a single habit over the last 30 days (0.0–1.0).
-///
-/// Copied from [habitLast30DaysRate].
+/// See also [habitLast30DaysRate].
 class HabitLast30DaysRateProvider extends AutoDisposeProvider<double> {
-  /// Completion rate for a single habit over the last 30 days (0.0–1.0).
-  ///
-  /// Copied from [habitLast30DaysRate].
+  /// See also [habitLast30DaysRate].
   HabitLast30DaysRateProvider(
     String habitId,
   ) : this._internal(

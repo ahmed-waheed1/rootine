@@ -11,6 +11,14 @@ import 'weekly_bar_chart.dart';
 class AnalyticsScreen extends ConsumerWidget {
   const AnalyticsScreen({super.key});
 
+  void _openRangeSheet(BuildContext context) => showModalBottomSheet<void>(
+        context: context,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+        ),
+        builder: (_) => const _RangeSheet(),
+      );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
@@ -22,8 +30,7 @@ class AnalyticsScreen extends ConsumerWidget {
         ),
         actions: [
           IconButton(
-            // TODO: open date range picker
-            onPressed: () {},
+            onPressed: () => _openRangeSheet(context),
             icon: const Icon(Iconsax.calendar_1),
             tooltip: 'Date range',
           ),
@@ -238,6 +245,64 @@ class _HabitBreakdownTile extends ConsumerWidget {
                 .onSurface
                 .withValues(alpha: 0.3),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Date range bottom sheet ───────────────────────────────────────────────────
+
+class _RangeSheet extends ConsumerWidget {
+  const _RangeSheet();
+
+  static const _options = [
+    (7, 'Last 7 days'),
+    (30, 'Last 30 days'),
+    (90, 'Last 90 days'),
+    (-1, 'All time'),
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final current = ref.watch(analyticsRangeProvider);
+    return SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 4.h),
+            child: Row(
+              children: [
+                Text(
+                  'Date range',
+                  style:
+                      TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
+          ),
+          ..._options.map(
+            (opt) => ListTile(
+              contentPadding: EdgeInsets.symmetric(horizontal: 16.w),
+              title: Text(
+                opt.$2,
+                style: TextStyle(
+                  fontSize: 15.sp,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              trailing: current == opt.$1
+                  ? Icon(IconsaxBold.tick_circle,
+                      size: 20.r, color: const Color(0xFF1D9E75))
+                  : null,
+              onTap: () {
+                ref.read(analyticsRangeProvider.notifier).state = opt.$1;
+                Navigator.of(context).pop();
+              },
+            ),
+          ),
+          SizedBox(height: 8.h),
         ],
       ),
     );

@@ -23,22 +23,30 @@ class HeatmapWidget extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final statsMap = ref.watch(last30DaysProvider);
+    final days = ref.watch(analyticsRangeProvider);
+    final statsMap = ref.watch(lastNDaysProvider(days)).valueOrNull ?? {};
     if (statsMap.isEmpty) return const SizedBox.shrink();
 
     final now = DateTime.now();
     final today = DateTime.utc(now.year, now.month, now.day);
-    final days = statsMap.keys.toList()..sort();
+    final sortedDays = statsMap.keys.toList()..sort();
     final fmt = DateFormat('MMM d');
-    final cellSize =
-        (MediaQuery.sizeOf(context).width - 32.w) / 7;
+    final cellSize = (MediaQuery.sizeOf(context).width - 32.w) / 7;
     final gap = 5.r;
+
+    final title = days < 0
+        ? 'All time'
+        : days == 7
+            ? 'Last 7 days'
+            : days == 30
+                ? 'Last 30 days'
+                : 'Last $days days';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Last 30 days',
+          title,
           style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
         ),
         SizedBox(height: 12.h),
@@ -51,9 +59,9 @@ class HeatmapWidget extends ConsumerWidget {
             mainAxisSpacing: gap,
             childAspectRatio: 1,
           ),
-          itemCount: days.length,
+          itemCount: sortedDays.length,
           itemBuilder: (context, i) {
-            final day = days[i];
+            final day = sortedDays[i];
             final stat = statsMap[day]!;
             final isToday = day == today;
             final color = _colorFor(stat.ratio);

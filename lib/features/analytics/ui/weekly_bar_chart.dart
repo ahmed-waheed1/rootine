@@ -15,7 +15,7 @@ class WeeklyBarChart extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final stats = ref.watch(weeklyStatsProvider);
+    final stats = ref.watch(weeklyStatsProvider).valueOrNull ?? [];
     if (stats.isEmpty) return const SizedBox.shrink();
 
     final now = DateTime.now();
@@ -48,7 +48,6 @@ class WeeklyBarChart extends ConsumerWidget {
         borderSide = BorderSide(color: _border, width: 1.5);
       }
 
-      // Ensure a minimum visible bar height for scheduled days
       final toY = stat.total == 0
           ? 0.04
           : (isFuture ? 0.04 : stat.ratio.clamp(0.04, 1.0));
@@ -75,10 +74,7 @@ class WeeklyBarChart extends ConsumerWidget {
           children: [
             Text(
               'This week',
-              style: TextStyle(
-                fontSize: 14.sp,
-                fontWeight: FontWeight.w700,
-              ),
+              style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
             ),
             Text(
               '${(avgRatio * 100).round()}% avg',

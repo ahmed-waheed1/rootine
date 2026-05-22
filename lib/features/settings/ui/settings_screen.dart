@@ -22,12 +22,6 @@ import '../../../shared/widgets/app_snack_bar.dart';
 
 // ── Top-level helpers ─────────────────────────────────────────────────────────
 
-Future<void> _sendTestNotification(BuildContext context, WidgetRef ref) async {
-  await ref.read(notificationServiceProvider).showTestNotification();
-  if (!context.mounted) return;
-  AppSnackBar.show(context, 'Test notification sent!');
-}
-
 Future<void> _exportCsv(BuildContext context) async {
   final habits = HabitRepositoryImpl().getAll();
   final completions =
@@ -82,6 +76,7 @@ Future<void> _clearData(BuildContext context, WidgetRef ref) async {
   await Hive.box<CompletionRecord>('completions').clear();
   await ref.read(notificationServiceProvider).cancelAll();
 
+  // @riverpod providers — StreamProviders auto-refresh via box.watch()
   ref.invalidate(habitsProvider);
   ref.invalidate(habitByIdProvider);
   ref.invalidate(todayCompletedIdsProvider);
@@ -89,8 +84,6 @@ Future<void> _clearData(BuildContext context, WidgetRef ref) async {
   ref.invalidate(currentStreakProvider);
   ref.invalidate(longestStreakProvider);
   ref.invalidate(isCompletedTodayProvider);
-  ref.invalidate(weeklyStatsProvider);
-  ref.invalidate(last30DaysProvider);
   ref.invalidate(bestCurrentStreakProvider);
   ref.invalidate(bestEverStreakProvider);
   ref.invalidate(last30DaysCompletionRateProvider);
@@ -159,12 +152,6 @@ class SettingsScreen extends ConsumerWidget {
                         .onSurface
                         .withValues(alpha: 0.35)),
                 onTap: () => context.goNamed('habits'),
-              ),
-              _SettingsTile(
-                icon: Iconsax.send_1,
-                title: 'Send test notification',
-                subtitle: 'Verify notifications are working',
-                onTap: () => _sendTestNotification(context, ref),
               ),
             ],
           ),

@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../../features/onboarding/ui/onboarding_illustration_1.dart';
 import '../../../providers/habit_providers.dart';
+import '../../../providers/tracking_providers.dart';
 import '../../../shared/icons/iconsax.dart';
 import 'manage_habit_tile.dart';
 
@@ -38,11 +40,43 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen>
     super.dispose();
   }
 
+  void _openSortSheet() => showModalBottomSheet<void>(
+        context: context,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+        ),
+        builder: (_) => const _SortSheet(),
+      );
+
   // ── Build ─────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
     final habits = ref.watch(habitsProvider);
+    final sortOrder = ref.watch(sortOrderProvider);
+
+    // Collect streaks reactively so streak-based sorts stay live.
+    final streaks = {
+      for (final h in habits) h.id: ref.watch(currentStreakProvider(h.id))
+    };
+
+    final sorted = [...habits];
+    switch (sortOrder) {
+      case HabitSortOrder.dateCreated:
+        break;
+      case HabitSortOrder.nameAsc:
+        sorted.sort(
+            (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      case HabitSortOrder.nameDesc:
+        sorted.sort(
+            (a, b) => b.name.toLowerCase().compareTo(a.name.toLowerCase()));
+      case HabitSortOrder.streakHigh:
+        sorted.sort((a, b) =>
+            (streaks[b.id] ?? 0).compareTo(streaks[a.id] ?? 0));
+      case HabitSortOrder.streakLow:
+        sorted.sort((a, b) =>
+            (streaks[a.id] ?? 0).compareTo(streaks[b.id] ?? 0));
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -53,8 +87,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen>
         ),
         actions: [
           IconButton(
-            // TODO: open sort bottom sheet
-            onPressed: () {},
+            onPressed: _openSortSheet,
             icon: const Icon(Iconsax.sort),
             tooltip: 'Sort',
           ),
@@ -63,9 +96,9 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen>
       ),
       body: !_initialized
           ? _ShimmerList(animation: _shimmer)
-          : habits.isEmpty
+          : sorted.isEmpty
               ? const _EmptyState()
-              : _HabitList(habits: habits),
+              : _HabitList(habits: sorted),
       floatingActionButton: FloatingActionButton(
         onPressed: () => context.pushNamed('addHabit'),
         tooltip: 'Add habit',
@@ -104,6 +137,66 @@ class _HabitList extends StatelessWidget {
         }
         return ManageHabitTile(habit: habits[i - 1]);
       },
+    );
+  }
+}
+
+// ── Sort bottom sheet ─────────────────────────────────────────────────────────
+
+class _SortSheet extends ConsumerWidget {
+  const _SortSheet();
+
+  static const _options = [
+    (HabitSortOrder.dateCreated, 'Date created'),
+    (HabitSortOrder.nameAsc, 'Name A → Z'),
+    (HabitSortOrder.nameDesc, 'Name Z → A'),
+    (HabitSortOrder.streakHigh, 'Streak ↑ high'),
+    (HabitSortOrder.streakLow, 'Streak ↓ low'),
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final current = ref.watch(sortOrderProvider);
+    return SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 4.h),
+            child: Row(
+              children: [
+                Text(
+                  'Sort habits',
+                  style:
+                      TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
+          ),
+          ..._options.map(
+            (opt) => ListTile(
+              contentPadding: EdgeInsets.symmetric(horizontal: 16.w),
+              title: Text(
+                opt.$2,
+                style: TextStyle(
+                  fontSize: 15.sp,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              trailing: current == opt.$1
+                  ? Icon(IconsaxBold.tick_circle,
+                      size: 20.r, color: const Color(0xFF1D9E75))
+                  : null,
+              onTap: () {
+                ref.read(sortOrderProvider.notifier).state = opt.$1;
+                Hive.box('settings').put('habit_sort', opt.$1.index);
+                Navigator.of(context).pop();
+              },
+            ),
+          ),
+          SizedBox(height: 8.h),
+        ],
+      ),
     );
   }
 }

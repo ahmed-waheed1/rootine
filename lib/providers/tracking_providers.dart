@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -10,7 +11,7 @@ import '../features/tracking/domain/streak_calculator.dart';
 
 part 'tracking_providers.g.dart';
 
-// ── Data class ────────────────────────────────────────────────────────────────
+// ── Data class ─────────────────────────────────────────────────────────────────
 
 class DayStat {
   const DayStat({required this.date, required this.completed, required this.total});
@@ -22,7 +23,7 @@ class DayStat {
   double get ratio => total == 0 ? 0.0 : completed / total;
 }
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+// ── Private helpers ────────────────────────────────────────────────────────────
 
 final _fmt = DateFormat('yyyy-MM-dd');
 
@@ -44,7 +45,71 @@ DayStat _statForDay(
   return DayStat(date: dayUtc, completed: completed, total: scheduled.length);
 }
 
-// ── Existing providers ────────────────────────────────────────────────────────
+List<DayStat> _computeWeeklyStats() {
+  final now = DateTime.now();
+  final today = DateTime.utc(now.year, now.month, now.day);
+  final monday = today.subtract(Duration(days: today.weekday - 1));
+  final habits = _activeHabits();
+  final box = Hive.box<CompletionRecord>('completions');
+  return List.generate(
+    7,
+    (i) => _statForDay(monday.add(Duration(days: i)), habits, box),
+  );
+}
+
+Map<DateTime, DayStat> _computeLastNDays(int days) {
+  final now = DateTime.now();
+  final today = DateTime.utc(now.year, now.month, now.day);
+  final habits = _activeHabits();
+  final box = Hive.box<CompletionRecord>('completions');
+
+  final int n;
+  if (days < 0) {
+    // All time: start from earliest habit creation or completion date
+    final habitDates = habits.map(
+        (h) => DateTime.utc(h.createdAt.year, h.createdAt.month, h.createdAt.day));
+    final completionDates = box.values.map((c) => c.date);
+    final all = [...habitDates, ...completionDates];
+    if (all.isEmpty) return {};
+    final earliest = all.reduce((a, b) => a.isBefore(b) ? a : b);
+    n = today.difference(earliest).inDays + 1;
+  } else {
+    n = days;
+  }
+
+  final result = <DateTime, DayStat>{};
+  for (int i = n - 1; i >= 0; i--) {
+    final day = today.subtract(Duration(days: i));
+    result[day] = _statForDay(day, habits, box);
+  }
+  return result;
+}
+
+// ── Reactive StreamProviders (auto-refresh on any Hive completion write) ────────
+
+/// Weekly stats — re-emits whenever anything changes in the completions box.
+final weeklyStatsProvider = StreamProvider<List<DayStat>>((ref) async* {
+  final box = Hive.box<CompletionRecord>('completions');
+  yield _computeWeeklyStats();
+  await for (final _ in box.watch()) {
+    yield _computeWeeklyStats();
+  }
+});
+
+/// Last N days stats. N=-1 = all time. Re-emits on any completions write.
+final lastNDaysProvider =
+    StreamProvider.family<Map<DateTime, DayStat>, int>((ref, days) async* {
+  final box = Hive.box<CompletionRecord>('completions');
+  yield _computeLastNDays(days);
+  await for (final _ in box.watch()) {
+    yield _computeLastNDays(days);
+  }
+});
+
+/// Selected analytics date range in days. -1 = all time. Default 30.
+final analyticsRangeProvider = StateProvider<int>((ref) => 30);
+
+// ── @riverpod providers ────────────────────────────────────────────────────────
 
 @riverpod
 List<CompletionRecord> completionsForHabit(
@@ -90,38 +155,8 @@ Set<String> todayCompletedIds(TodayCompletedIdsRef ref) {
       .toSet();
 }
 
-// ── Analytics providers ───────────────────────────────────────────────────────
+// ── Analytics providers ────────────────────────────────────────────────────────
 
-/// Stats for each day of the current Mon–Sun week.
-@riverpod
-List<DayStat> weeklyStats(WeeklyStatsRef ref) {
-  final now = DateTime.now();
-  final today = DateTime.utc(now.year, now.month, now.day);
-  final monday = today.subtract(Duration(days: today.weekday - 1));
-  final habits = _activeHabits();
-  final box = Hive.box<CompletionRecord>('completions');
-  return List.generate(
-    7,
-    (i) => _statForDay(monday.add(Duration(days: i)), habits, box),
-  );
-}
-
-/// Stats for each of the last 30 days (oldest key first).
-@riverpod
-Map<DateTime, DayStat> last30Days(Last30DaysRef ref) {
-  final now = DateTime.now();
-  final today = DateTime.utc(now.year, now.month, now.day);
-  final habits = _activeHabits();
-  final box = Hive.box<CompletionRecord>('completions');
-  final result = <DateTime, DayStat>{};
-  for (int i = 29; i >= 0; i--) {
-    final day = today.subtract(Duration(days: i));
-    result[day] = _statForDay(day, habits, box);
-  }
-  return result;
-}
-
-/// Highest current streak across all active habits.
 @riverpod
 int bestCurrentStreak(BestCurrentStreakRef ref) {
   final habits = _activeHabits();
@@ -131,7 +166,6 @@ int bestCurrentStreak(BestCurrentStreakRef ref) {
       .fold(0, max);
 }
 
-/// Highest all-time longest streak across all active habits.
 @riverpod
 int bestEverStreak(BestEverStreakRef ref) {
   final habits = _activeHabits();
@@ -141,17 +175,17 @@ int bestEverStreak(BestEverStreakRef ref) {
       .fold(0, max);
 }
 
-/// Overall completion rate across all habits for the last 30 days (0.0–1.0).
+/// Overall completion rate for the currently-selected analytics date range.
 @riverpod
 double last30DaysCompletionRate(Last30DaysCompletionRateRef ref) {
-  final stats = ref.watch(last30DaysProvider);
+  final days = ref.watch(analyticsRangeProvider);
+  final stats = ref.watch(lastNDaysProvider(days)).valueOrNull ?? {};
   final totalScheduled = stats.values.fold(0, (s, d) => s + d.total);
   if (totalScheduled == 0) return 0.0;
   final totalCompleted = stats.values.fold(0, (s, d) => s + d.completed);
   return totalCompleted / totalScheduled;
 }
 
-/// Completion rate for a single habit over the last 30 days (0.0–1.0).
 @riverpod
 double habitLast30DaysRate(HabitLast30DaysRateRef ref, String habitId) {
   final habit = Hive.box<HabitModel>('habits')
@@ -173,4 +207,19 @@ double habitLast30DaysRate(HabitLast30DaysRateRef ref, String habitId) {
     if (box.containsKey('${habitId}__${_fmt.format(day)}')) completed++;
   }
   return scheduled == 0 ? 0.0 : completed / scheduled;
+}
+
+// ── Invalidation helper ────────────────────────────────────────────────────────
+
+/// Invalidates all providers that depend on a single habit's completion state.
+/// weeklyStatsProvider and lastNDaysProvider auto-refresh via Hive stream —
+/// no explicit invalidation needed for them.
+void invalidateAllAnalytics(WidgetRef ref, String habitId) {
+  // Cascades: completionsForHabit → currentStreak → bestCurrentStreak
+  //                              → longestStreak  → bestEverStreak
+  ref.invalidate(completionsForHabitProvider(habitId));
+  ref.invalidate(todayCompletedIdsProvider);
+  ref.invalidate(isCompletedTodayProvider(habitId));
+  ref.invalidate(habitLast30DaysRateProvider(habitId));
+  ref.invalidate(last30DaysCompletionRateProvider);
 }
