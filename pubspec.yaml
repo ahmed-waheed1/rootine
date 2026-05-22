@@ -47,7 +47,8 @@ dependencies:
   flutter_slidable: ^4.0.3
   flex_color_picker: ^3.8.0
   flutter_launcher_icons: ^0.14.4
-  flutter_native_splash: ^2.4.7
+  iconsax_plus: ^1.0.0
+  flutter_screenutil: ^5.9.3
 
 dev_dependencies:
   flutter_test:
