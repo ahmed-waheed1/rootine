@@ -1,30 +1,51 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:rootine/main.dart';
+import 'package:rootine/features/tracking/domain/streak_calculator.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  group('StreakCalculator', () {
+    final now = DateTime.now();
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    DateTime day(int offset) => DateTime.utc(
+          now.year,
+          now.month,
+          now.day,
+        ).add(Duration(days: offset));
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    test('empty list returns 0', () {
+      expect(StreakCalculator.currentStreak([]), 0);
+      expect(StreakCalculator.longestStreak([]), 0);
+    });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    test('single completion today returns 1', () {
+      expect(StreakCalculator.currentStreak([day(0)]), 1);
+    });
+
+    test('yesterday returns 1 (grace period)', () {
+      expect(StreakCalculator.currentStreak([day(-1)]), 1);
+    });
+
+    test('two days ago returns 0 (broken streak)', () {
+      expect(StreakCalculator.currentStreak([day(-2)]), 0);
+    });
+
+    test('consecutive days including today', () {
+      expect(StreakCalculator.currentStreak([day(0), day(-1), day(-2), day(-3)]), 4);
+    });
+
+    test('gap in streak resets count', () {
+      expect(StreakCalculator.currentStreak([day(0), day(-1), day(-3)]), 2);
+    });
+
+    test('longest streak across a gap', () {
+      final dates = [
+        day(-10), day(-9), day(-8),
+        day(-5), day(-4), day(-3), day(-2), day(-1), day(0),
+      ];
+      expect(StreakCalculator.longestStreak(dates), 6);
+    });
+
+    test('deduplicates repeated dates', () {
+      expect(StreakCalculator.currentStreak([day(0), day(0), day(-1)]), 2);
+    });
   });
 }
