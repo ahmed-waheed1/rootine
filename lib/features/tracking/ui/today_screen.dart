@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
+import '../../../features/onboarding/ui/onboarding_illustration_1.dart';
 import '../../../providers/habit_providers.dart';
 import '../../../providers/tracking_providers.dart';
 import '../../../shared/icons/iconsax.dart';
@@ -31,7 +33,7 @@ class TodayScreen extends ConsumerWidget {
           children: [
             Text(
               'Rootine',
-              style: TextStyle(
+              style: GoogleFonts.poppins(
                 fontWeight: FontWeight.w800,
                 fontSize: 22.sp,
                 letterSpacing: -0.5,
@@ -181,11 +183,7 @@ class _EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Iconsax.task_square,
-              size: 72.r,
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha:0.2),
-            ),
+            SizedBox(height: 160.h, child: const OnboardingIllustration1()),
             SizedBox(height: 16.h),
             Text(
               'No habits for today',

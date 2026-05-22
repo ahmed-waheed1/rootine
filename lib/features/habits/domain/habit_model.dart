@@ -13,11 +13,11 @@ class HabitModel {
   @HiveField(2)
   String? description;
 
-  /// Stored as `Color.value` (int).
+  /// Stored as `Color.toARGB32()` (int).
   @HiveField(3)
   int colorValue;
 
-  /// Code point of the Iconsax icon (e.g. `Iconsax.home.codePoint`).
+  /// Code point of the Iconsax icon (e.g. `Iconsax.heart.codePoint`).
   @HiveField(4)
   int iconCodePoint;
 
@@ -31,6 +31,16 @@ class HabitModel {
   @HiveField(7)
   DateTime createdAt;
 
+  /// Day indices the habit targets: 0 = Monday … 6 = Sunday.
+  /// Defaults to every day for backwards-compat with pre-field-8 records.
+  @HiveField(8)
+  List<int> targetDays;
+
+  /// True when the user has archived this habit (hidden from active views).
+  /// Defaults to false for backwards-compat with pre-field-9 records.
+  @HiveField(9)
+  bool isArchived;
+
   HabitModel({
     required this.id,
     required this.name,
@@ -40,5 +50,10 @@ class HabitModel {
     this.reminderTime,
     this.isActive = true,
     required this.createdAt,
-  });
+    List<int>? targetDays,
+    this.isArchived = false,
+  }) : targetDays = targetDays ?? [0, 1, 2, 3, 4, 5, 6];
+
+  /// Stable notification ID derived from the habit UUID.
+  int get notificationId => id.hashCode.abs();
 }

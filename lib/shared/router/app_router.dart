@@ -1,21 +1,52 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+
 import '../../features/analytics/ui/analytics_screen.dart';
 import '../../features/habits/ui/add_habit_screen.dart';
 import '../../features/habits/ui/edit_habit_screen.dart';
 import '../../features/habits/ui/habits_screen.dart';
+import '../../features/onboarding/ui/onboarding_screen.dart';
 import '../../features/settings/ui/settings_screen.dart';
 import '../../features/tracking/ui/today_screen.dart';
 import '../widgets/scaffold_with_nav.dart';
 
-// Gives addHabit / editHabit a navigator above the shell so the bottom
-// nav is hidden while those screens are open.
 final _rootNavKey = GlobalKey<NavigatorState>();
+
+Widget _slideUpFade(
+  BuildContext context,
+  Animation<double> animation,
+  Animation<double> secondaryAnimation,
+  Widget child,
+) {
+  return SlideTransition(
+    position: Tween<Offset>(
+      begin: const Offset(0, 0.12),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
+    child: FadeTransition(opacity: animation, child: child),
+  );
+}
 
 final appRouter = GoRouter(
   navigatorKey: _rootNavKey,
   initialLocation: '/',
+  redirect: (context, state) {
+    final done =
+        Hive.box('settings').get('onboarding_done') as bool? ?? false;
+    if (!done && state.matchedLocation != '/onboarding') return '/onboarding';
+    if (done && state.matchedLocation == '/onboarding') return '/';
+    return null;
+  },
   routes: [
+    // ── Full-screen: onboarding (above shell, no bottom nav) ─────────────
+    GoRoute(
+      parentNavigatorKey: _rootNavKey,
+      path: '/onboarding',
+      name: 'onboarding',
+      builder: (context, state) => const OnboardingScreen(),
+    ),
+
     // ── Shell: 4 persistent bottom-nav tabs ──────────────────────────────
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) =>
@@ -72,14 +103,20 @@ final appRouter = GoRouter(
       parentNavigatorKey: _rootNavKey,
       path: '/habits/add',
       name: 'addHabit',
-      builder: (context, state) => const AddHabitScreen(),
+      pageBuilder: (context, state) => CustomTransitionPage(
+        key: state.pageKey,
+        child: const AddHabitScreen(),
+        transitionsBuilder: _slideUpFade,
+      ),
     ),
     GoRoute(
       parentNavigatorKey: _rootNavKey,
       path: '/habits/:id',
       name: 'editHabit',
-      builder: (context, state) => EditHabitScreen(
-        habitId: state.pathParameters['id']!,
+      pageBuilder: (context, state) => CustomTransitionPage(
+        key: state.pageKey,
+        child: EditHabitScreen(habitId: state.pathParameters['id']!),
+        transitionsBuilder: _slideUpFade,
       ),
     ),
   ],

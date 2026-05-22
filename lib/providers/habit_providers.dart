@@ -6,7 +6,9 @@ part 'habit_providers.g.dart';
 
 @riverpod
 List<HabitModel> habits(HabitsRef ref) =>
-    Hive.box<HabitModel>('habits').values.where((h) => h.isActive).toList();
+    Hive.box<HabitModel>('habits').values
+        .where((h) => h.isActive && !h.isArchived)
+        .toList();
 
 @riverpod
 HabitModel? habitById(HabitByIdRef ref, String id) =>

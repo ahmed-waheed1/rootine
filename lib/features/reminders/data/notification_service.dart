@@ -42,6 +42,21 @@ class NotificationService {
     );
   }
 
+  Future<void> showTestNotification() => _plugin.show(
+        id: 999,
+        title: 'Rootine test',
+        body: 'Notifications are working correctly!',
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            _channelId,
+            _channelName,
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
+          iOS: DarwinNotificationDetails(),
+        ),
+      );
+
   Future<void> cancelReminder(int id) => _plugin.cancel(id: id);
 
   Future<void> cancelAll() => _plugin.cancelAll();

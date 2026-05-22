@@ -11,6 +11,7 @@ import '../../../features/tracking/domain/completion_record.dart';
 import '../../../providers/habit_providers.dart';
 import '../../../providers/tracking_providers.dart';
 import '../../../shared/icons/iconsax.dart';
+import '../../../shared/widgets/app_snack_bar.dart';
 
 class HabitTile extends ConsumerWidget {
   const HabitTile({
@@ -41,14 +42,7 @@ class HabitTile extends ConsumerWidget {
     await TrackingRepositoryImpl().unrecord(habit.id, today);
     _invalidate(ref);
     if (context.mounted) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text('${habit.name} marked as incomplete'),
-            duration: const Duration(seconds: 2),
-          ),
-        );
+      AppSnackBar.show(context, '${habit.name} marked as incomplete');
     }
   }
 
@@ -57,9 +51,7 @@ class HabitTile extends ConsumerWidget {
     ref.invalidate(habitsProvider);
     ref.invalidate(todayCompletedIdsProvider);
     if (context.mounted) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('${habit.name} deleted')));
+      AppSnackBar.show(context, '${habit.name} deleted');
     }
   }
 
@@ -124,14 +116,19 @@ class HabitTile extends ConsumerWidget {
                 horizontal: 14.w,
                 vertical: 6.h,
               ),
-              leading: CircleAvatar(
-                radius: 22.r,
-                backgroundColor: habitColor.withValues(alpha: 0.15),
-                child: Icon(
-                  // ignore: non_const_argument_for_const_parameter
-                  IconData(habit.iconCodePoint, fontFamily: 'IconsaxPlusLinear'),
-                  color: habitColor,
-                  size: 22.r,
+              leading: Hero(
+                tag: 'habit_icon_${habit.id}',
+                child: CircleAvatar(
+                  radius: 22.r,
+                  backgroundColor: habitColor.withValues(alpha: 0.15),
+                  child: Icon(
+                    // ignore: non_const_argument_for_const_parameter
+                    IconData(habit.iconCodePoint,
+                        fontFamily: 'IconsaxPlusLinear',
+                        fontPackage: 'iconsax_plus'),
+                    color: habitColor,
+                    size: 22.r,
+                  ),
                 ),
               ),
               title: Text(

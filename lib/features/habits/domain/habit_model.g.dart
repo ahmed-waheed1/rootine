@@ -25,13 +25,15 @@ class HabitModelAdapter extends TypeAdapter<HabitModel> {
       reminderTime: fields[5] as int?,
       isActive: fields[6] as bool,
       createdAt: fields[7] as DateTime,
+      targetDays: (fields[8] as List?)?.cast<int>(),
+      isArchived: fields[9] as bool,
     );
   }
 
   @override
   void write(BinaryWriter writer, HabitModel obj) {
     writer
-      ..writeByte(8)
+      ..writeByte(10)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -47,7 +49,11 @@ class HabitModelAdapter extends TypeAdapter<HabitModel> {
       ..writeByte(6)
       ..write(obj.isActive)
       ..writeByte(7)
-      ..write(obj.createdAt);
+      ..write(obj.createdAt)
+      ..writeByte(8)
+      ..write(obj.targetDays)
+      ..writeByte(9)
+      ..write(obj.isArchived);
   }
 
   @override

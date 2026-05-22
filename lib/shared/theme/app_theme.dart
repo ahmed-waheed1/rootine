@@ -11,6 +11,10 @@ class AppTheme {
         useMaterial3: true,
         colorSchemeSeed: _seed,
         brightness: Brightness.light,
+        appBarTheme: const AppBarTheme(
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+      ),
       );
 
   static ThemeData get dark {
@@ -25,6 +29,10 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: _darkScaffold,
+      appBarTheme: const AppBarTheme(
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+      ),
       navigationBarTheme: const NavigationBarThemeData(
         backgroundColor: _darkSurface,
       ),

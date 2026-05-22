@@ -7,7 +7,7 @@ class HabitRepositoryImpl {
   List<HabitModel> getAll() => _box.values.toList();
 
   List<HabitModel> getActive() =>
-      _box.values.where((h) => h.isActive).toList();
+      _box.values.where((h) => h.isActive && !h.isArchived).toList();
 
   HabitModel? getById(String id) =>
       _box.values.where((h) => h.id == id).firstOrNull;
