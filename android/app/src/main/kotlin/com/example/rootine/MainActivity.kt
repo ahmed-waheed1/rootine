@@ -1,4 +1,4 @@
-package com.example.rootine
+package com.rootine.app
 
 import io.flutter.embedding.android.FlutterActivity
 
